@@ -11,11 +11,19 @@ from world import World
 
 
 # Obstáculos do mapa: (x, y, largura, altura)
-OBSTACLES = [(640, 160, 80, 400)]
+OBSTACLES = [(200, 520, 240, 60)]
+
+# Relevos do mapa: (x, y, largura, altura, nível). Uma área alta só é
+# acessível a partir do nível logo abaixo; as outras bordas são penhascos.
+TERRAIN = [
+    (600, 140, 560, 440, 1),
+    (700, 140, 460, 340, 2),
+    (860, 140, 300, 220, 3),
+]
 
 
 def create_world():
-    world = World(OBSTACLES)
+    world = World(OBSTACLES, TERRAIN)
     for row in range(3):
         for col in range(4):
             world.spawn_unit(
@@ -25,7 +33,7 @@ def create_world():
     for row in range(4):
         for col in range(2):
             world.spawn_unit(
-                (1000 + col * 50, 260 + row * 50), cfg.ENEMY_TEAM,
+                (800 + col * 150, 180 + row * 45), cfg.ENEMY_TEAM,
                 kind=MELEE if col == 0 else RANGED,
             )
     return world

@@ -24,6 +24,10 @@ MAX_REPLANS = 3             # tentativas de refazer o caminho por destino
 RETURN_DELAY = 0.3          # espera antes de voltar à vaga, se empurrada
 MAX_RETURNS = 3             # vezes que volta à vaga depois de cada ordem
 
+# Relevo
+MAX_CLIMB = 1  # diferença máxima de nível entre dois passos
+EDGE_MARGIN = 4  # px de folga até a borda de uma subida estreita
+
 # Combate
 PLAYER_TEAM, ENEMY_TEAM = 0, 1
 SIGHT_RANGE = 240           # unidade sem ordem reage a inimigos até aqui
@@ -43,8 +47,10 @@ DRAG_THRESHOLD = 6    # px até um clique virar caixa de seleção
 CLICK_TOLERANCE = 4   # px extras para facilitar o clique na unidade
 
 # Cores
-COLOR_BG = (38, 50, 40)
-COLOR_GRID = (47, 61, 49)
+# Do chão ao nível 3: quanto mais alto, mais escuro.
+COLOR_LEVELS = ((104, 128, 98), (80, 101, 75), (57, 75, 54), (36, 49, 35))
+COLOR_CLIFF = (18, 22, 16)
+COLOR_GRID = (96, 119, 90)
 COLOR_BORDER = (110, 130, 105)
 COLOR_OBSTACLE = (112, 104, 92)
 COLOR_OBSTACLE_EDGE = (150, 140, 122)

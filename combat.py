@@ -10,11 +10,15 @@ import config as cfg
 class Strike:
     """Traço de um ataque. É só visual: o dano já foi aplicado."""
 
-    def __init__(self, attacker, target):
+    def __init__(self, attacker, target, hit):
         self.start = Vector2(attacker.pos)
         self.end = Vector2(target.pos)
         self.team = attacker.team
         self.width = attacker.kind.stroke
+        if not hit:  # o tiro perdido passa ao lado do alvo
+            aim = self.end - self.start
+            self.end = self.start + aim.rotate(12) * 1.1
+            self.width = 1
         self.time_left = cfg.STRIKE_DURATION
 
 
@@ -47,8 +51,10 @@ def update(world, dt):
     # O dano só entra depois que todos agiram: a ordem na lista não dá
     # vantagem a ninguém.
     for attacker, target in hits:
-        target.hp -= attacker.kind.damage
-        world.strikes.append(Strike(attacker, target))
+        hit = world.random.random() < hit_chance(attacker, target)
+        if hit:
+            target.hp -= attacker.kind.damage
+        world.strikes.append(Strike(attacker, target, hit))
     if hits:
         world.units = [u for u in world.units if u.alive]
 
@@ -56,8 +62,15 @@ def update(world, dt):
 def can_hit(world, unit, target):
     return (
         unit.pos.distance_to(target.pos) <= unit.kind.range
+        and abs(unit.level - target.level) <= unit.kind.level_reach
         and world.line_of_sight(unit.pos, target.pos)
     )
+
+
+def hit_chance(attacker, target):
+    """Alvos mais altos são mais difíceis de acertar à distância."""
+    climb = max(0, target.level - attacker.level)
+    return max(0.0, 1 - attacker.kind.uphill_miss * climb)
 
 
 def _check_target(unit):

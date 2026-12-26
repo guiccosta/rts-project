@@ -16,8 +16,9 @@ class Renderer:
         self.font = pygame.font.Font(None, 22)
 
     def draw(self, world, camera, player, mouse_pos):
-        self.screen.fill(cfg.COLOR_BG)
+        self.screen.fill(cfg.COLOR_LEVELS[0])
         self._draw_ground(camera)
+        self._draw_terrain(world.terrain, camera)
         self._draw_obstacles(world, camera)
         for unit in player.selected:
             self._draw_path(unit, camera)
@@ -56,6 +57,14 @@ class Renderer:
         border = pygame.Rect(camera.to_screen((0, 0)),
                              (cfg.WORLD_W, cfg.WORLD_H))
         pygame.draw.rect(self.screen, cfg.COLOR_BORDER, border, 3)
+
+    def _draw_terrain(self, terrain, camera):
+        for area, level in terrain.areas:
+            rect = pygame.Rect(camera.to_screen(area.topleft), area.size)
+            pygame.draw.rect(self.screen, cfg.COLOR_LEVELS[level], rect)
+        for a, b in terrain.cliffs:
+            pygame.draw.line(self.screen, cfg.COLOR_CLIFF,
+                             camera.to_screen(a), camera.to_screen(b), 5)
 
     def _draw_obstacles(self, world, camera):
         for obstacle in world.obstacles:

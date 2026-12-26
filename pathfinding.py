@@ -17,19 +17,21 @@ _NEIGHBORS = [
 class NavGrid:
     """Mapa de navegação. Recrie-o se os obstáculos mudarem."""
 
-    def __init__(self, obstacles):
+    def __init__(self, obstacles, terrain):
+        self._terrain = terrain
         # Os obstáculos são inflados pelo raio da unidade, então a busca pode
         # tratar a unidade como um ponto. O meio pixel a menos deixa passar em
         # um vão da largura exata da unidade. A visada usa uma folga menor,
         # para que uma unidade encostada na parede ainda consiga "ver".
         self._solid = [_inflate(o, cfg.UNIT_RADIUS - 0.5) for o in obstacles]
         self._sight = [_inflate(o, cfg.UNIT_RADIUS - 1) for o in obstacles]
+        edges = self._solid + [rect for rect, _ in terrain.areas]
         # Cada célula é o cruzamento de uma linha vertical e uma horizontal.
         self._xs = _grid_lines(
-            cfg.WORLD_W, [x for r in self._solid for x in (r.left, r.right)]
+            cfg.WORLD_W, [x for r in edges for x in (r.left, r.right)]
         )
         self._ys = _grid_lines(
-            cfg.WORLD_H, [y for r in self._solid for y in (r.top, r.bottom)]
+            cfg.WORLD_H, [y for r in edges for y in (r.top, r.bottom)]
         )
         self._free = {
             (cx, cy)
@@ -37,15 +39,28 @@ class NavGrid:
             for cy in range(len(self._ys))
             if self.is_free(self._center((cx, cy)))
         }
+        self._cliff_steps = self._find_cliff_steps()
 
     # --- consultas --------------------------------------------------------
     def is_free(self, point):
         """Uma unidade cabe neste ponto?"""
-        return not any(r.collidepoint(point) for r in self._solid)
+        if any(r.collidepoint(point) for r in self._solid):
+            return False
+        walls = self._terrain.walls_for(self._terrain.level_at(point))
+        return not any(
+            _inflate(r, cfg.UNIT_RADIUS - 0.5).collidepoint(point)
+            for r in walls
+        )
 
     def line_clear(self, a, b):
         """Uma unidade consegue ir de `a` até `b` em linha reta?"""
-        return not any(r.clipline(a, b) for r in self._sight)
+        if any(r.clipline(a, b) for r in self._sight):
+            return False
+        return self.slope_clear(a, b)
+
+    def slope_clear(self, a, b):
+        """O relevo, sem contar obstáculos, permite ir de `a` até `b`?"""
+        return self._terrain.line_walkable(a, b, cfg.UNIT_RADIUS - 1)
 
     def nearest_free(self, point, accept=lambda p: True):
         """Centro de célula livre mais próximo que satisfaça `accept`."""
@@ -90,6 +105,18 @@ class NavGrid:
         return self._smooth(points)
 
     # --- internos ---------------------------------------------------------
+    def _find_cliff_steps(self):
+        """Pares de células vizinhas separadas por um penhasco."""
+        if not self._terrain.areas:
+            return set()
+        return {
+            (cell, nxt)
+            for cell in self._free
+            for dx, dy in _NEIGHBORS
+            if (nxt := (cell[0] + dx, cell[1] + dy)) in self._free
+            and not self.slope_clear(self._center(cell), self._center(nxt))
+        }
+
     def _entry_cell(self, point):
         """Célula livre mais próxima, de preferência com visada até o ponto."""
         if not self._free:
@@ -105,6 +132,7 @@ class NavGrid:
 
     def _astar(self, start, goal):
         xs, ys = self._xs, self._ys
+        cliff_steps = self._cliff_steps
 
         def estimate(cell):
             return _octile(
@@ -130,7 +158,7 @@ class NavGrid:
             x, y = current
             for dx, dy in _NEIGHBORS:
                 nxt = (x + dx, y + dy)
-                if nxt not in self._free:
+                if nxt not in self._free or (current, nxt) in cliff_steps:
                     continue
                 # Não corta a quina: a diagonal exige os dois lados livres.
                 if dx and dy and not (

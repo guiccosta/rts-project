@@ -3,7 +3,7 @@ Real time strategy live coding with Claude
 
 A 2D real-time strategy game base written in Python with pygame-ce.
 It currently covers unit selection, movement commands, obstacles,
-pathfinding and basic combat.
+pathfinding, terrain heights and basic combat.
 
 ## Getting started
 
@@ -40,6 +40,7 @@ first, as it conflicts with `pygame-ce`.
 | `unit_types.py` | Unit types and their attributes |
 | `combat.py` | Targeting, chasing, attacks and deaths |
 | `commands.py` | Group orders (move, attack, stop) |
+| `terrain.py` | Terrain heights and cliffs |
 | `pathfinding.py` | Navigation grid and A* pathfinding |
 | `player_input.py` | Mouse and keyboard handling |
 | `camera.py` | World/screen coordinate conversion |
@@ -77,8 +78,17 @@ first, as it conflicts with `pygame-ce`.
 - Fighting units hold their ground when pushed by others
 - Obstacles block shots
 
+### Terrain heights
+- Rectangular areas with three height levels above the ground, defined in
+  `main.py`; higher areas are darker
+- Units move between areas at most one level apart; other edges are cliffs,
+  drawn with a dark line, and pathfinding goes around them
+- Ranged attacks have a 25% chance to miss per level the target is above
+- Melee attacks reach targets at most one level above or below
+
 ## Known limitations
 
+- Terrain does not block shots or sight.
 - Enemies only defend: they never start an attack on their own.
 - There is no victory or defeat screen.
 - Attacks cannot be queued with Shift.

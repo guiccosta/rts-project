@@ -15,6 +15,7 @@ class Unit:
         self.facing = Vector2(1, 0)
         self.radius = cfg.UNIT_RADIUS
         self.speed = kind.speed
+        self.level = 0  # altura do relevo; o mundo mantém atualizada
         self.team = team
         self.hp = kind.hp
         self.target = None  # unidade inimiga sob ataque
@@ -116,8 +117,11 @@ class Unit:
         distance = offset.length()
         step = self.speed * dt
 
-        # Pontos intermediários só orientam a curva: basta passar perto.
-        if len(leg) > 1 and distance <= self.radius:
+        # Pontos intermediários só orientam a curva: basta passar perto, desde
+        # que a linha reta até o próximo não saia de uma subida.
+        if len(leg) > 1 and (distance <= step or (
+            distance <= self.radius and nav.slope_clear(self.pos, leg[1])
+        )):
             leg.popleft()
             self._reset_progress()
             return
