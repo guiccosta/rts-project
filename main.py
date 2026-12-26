@@ -1,0 +1,55 @@
+"""Ponto de entrada: python main.py"""
+
+import pygame
+
+import config as cfg
+from camera import Camera
+from player_input import PlayerInput
+from renderer import Renderer
+from world import World
+
+
+def create_world():
+    world = World()
+    for row in range(3):
+        for col in range(4):
+            world.spawn_unit((300 + col * 50, 280 + row * 50))
+    return world
+
+
+def main():
+    pygame.init()
+    screen = pygame.display.set_mode((cfg.SCREEN_W, cfg.SCREEN_H))
+    pygame.display.set_caption(cfg.TITLE)
+    clock = pygame.time.Clock()
+
+    world = create_world()
+    camera = Camera()
+    player = PlayerInput(world, camera)
+    renderer = Renderer(screen)
+
+    accumulator = 0.0
+    running = True
+    while running:
+        frame_time = min(clock.tick(cfg.FPS) / 1000, cfg.MAX_FRAME_TIME)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+            else:
+                player.handle_event(event)
+
+        camera.update(frame_time, pygame.key.get_pressed())
+
+        accumulator += frame_time
+        while accumulator >= cfg.SIM_DT:
+            world.update(cfg.SIM_DT)
+            accumulator -= cfg.SIM_DT
+
+        renderer.draw(world, camera, player, pygame.mouse.get_pos())
+
+    pygame.quit()
+
+
+if __name__ == "__main__":
+    main()

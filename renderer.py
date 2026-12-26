@@ -1,0 +1,66 @@
+"""Desenho. Só lê o estado do jogo, nunca o altera."""
+
+import pygame
+
+import config as cfg
+
+HELP = (
+    "Esq.: selecionar (arraste = caixa)   Dir.: mover   "
+    "Shift: somar seleção / enfileirar destino   S: parar   Setas: câmera"
+)
+
+
+class Renderer:
+    def __init__(self, screen):
+        self.screen = screen
+        self.font = pygame.font.Font(None, 22)
+
+    def draw(self, world, camera, player, mouse_pos):
+        self.screen.fill(cfg.COLOR_BG)
+        self._draw_ground(camera)
+        for unit in player.selected:
+            self._draw_path(unit, camera)
+        for unit in world.units:
+            self._draw_unit(unit, camera, unit in player.selected)
+
+        box = player.selection_box(mouse_pos)
+        if box:
+            box.topleft = camera.to_screen(box.topleft)
+            pygame.draw.rect(self.screen, cfg.COLOR_SELECTED, box, 1)
+
+        self._text(HELP, (12, 10))
+        self._text(f"Selecionadas: {len(player.selected)}", (12, 32))
+        pygame.display.flip()
+
+    def _draw_ground(self, camera):
+        for x in range(0, cfg.WORLD_W + 1, cfg.GRID_SIZE):
+            pygame.draw.line(self.screen, cfg.COLOR_GRID,
+                             camera.to_screen((x, 0)),
+                             camera.to_screen((x, cfg.WORLD_H)))
+        for y in range(0, cfg.WORLD_H + 1, cfg.GRID_SIZE):
+            pygame.draw.line(self.screen, cfg.COLOR_GRID,
+                             camera.to_screen((0, y)),
+                             camera.to_screen((cfg.WORLD_W, y)))
+        border = pygame.Rect(camera.to_screen((0, 0)),
+                             (cfg.WORLD_W, cfg.WORLD_H))
+        pygame.draw.rect(self.screen, cfg.COLOR_BORDER, border, 3)
+
+    def _draw_path(self, unit, camera):
+        if not unit.waypoints:
+            return
+        points = [camera.to_screen(p) for p in (unit.pos, *unit.waypoints)]
+        pygame.draw.lines(self.screen, cfg.COLOR_PATH, False, points)
+        for point in points[1:]:
+            pygame.draw.circle(self.screen, cfg.COLOR_PATH, point, 4)
+
+    def _draw_unit(self, unit, camera, selected):
+        center = camera.to_screen(unit.pos)
+        pygame.draw.circle(self.screen, cfg.COLOR_UNIT, center, unit.radius)
+        pygame.draw.line(self.screen, cfg.COLOR_UNIT_DIR, center,
+                         center + unit.facing * unit.radius, 3)
+        if selected:
+            pygame.draw.circle(self.screen, cfg.COLOR_SELECTED, center,
+                               unit.radius + 4, 2)
+
+    def _text(self, text, pos):
+        self.screen.blit(self.font.render(text, True, cfg.COLOR_TEXT), pos)
