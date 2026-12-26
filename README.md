@@ -58,6 +58,8 @@ first, as it conflicts with `pygame-ce`.
 - A* pathfinding on a grid, smoothed into straight segments
 - Block routing: nearby units share a single route and follow it in parallel
   lanes, which keeps the group together and orders fast to compute
+- Narrow passages: gaps as small as one unit wide are detected anywhere
+  on the map, and blocks cross them in single file
 - Formation faces the direction of arrival
 - Formation slots relocated when they fall on or behind an obstacle
 - Idle units give way to moving ones, then return to their slot

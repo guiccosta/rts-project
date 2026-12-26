@@ -1,5 +1,6 @@
 """Busca de caminho: A* em grade, com suavização por linha de visão."""
 
+import bisect
 import heapq
 import math
 
@@ -18,16 +19,24 @@ class NavGrid:
 
     def __init__(self, obstacles):
         # Os obstáculos são inflados pelo raio da unidade, então a busca pode
-        # tratar a unidade como um ponto. A visada usa uma folga menor, para
-        # que uma unidade encostada na parede ainda consiga "ver".
-        self._solid = [_inflate(o, cfg.UNIT_RADIUS + 1) for o in obstacles]
+        # tratar a unidade como um ponto. O meio pixel a menos deixa passar em
+        # um vão da largura exata da unidade. A visada usa uma folga menor,
+        # para que uma unidade encostada na parede ainda consiga "ver".
+        self._solid = [_inflate(o, cfg.UNIT_RADIUS - 0.5) for o in obstacles]
         self._sight = [_inflate(o, cfg.UNIT_RADIUS - 1) for o in obstacles]
-        cells = [
+        # Cada célula é o cruzamento de uma linha vertical e uma horizontal.
+        self._xs = _grid_lines(
+            cfg.WORLD_W, [x for r in self._solid for x in (r.left, r.right)]
+        )
+        self._ys = _grid_lines(
+            cfg.WORLD_H, [y for r in self._solid for y in (r.top, r.bottom)]
+        )
+        self._free = {
             (cx, cy)
-            for cx in range(cfg.WORLD_W // cfg.NAV_CELL)
-            for cy in range(cfg.WORLD_H // cfg.NAV_CELL)
-        ]
-        self._free = {c for c in cells if self.is_free(_center(c))}
+            for cx in range(len(self._xs))
+            for cy in range(len(self._ys))
+            if self.is_free(self._center((cx, cy)))
+        }
 
     # --- consultas --------------------------------------------------------
     def is_free(self, point):
@@ -40,20 +49,24 @@ class NavGrid:
 
     def nearest_free(self, point, accept=lambda p: True):
         """Centro de célula livre mais próximo que satisfaça `accept`."""
-        x, y = _cell(point)
+        x, y = self._cell(point)
         heap = []
-        for ring in range(max(cfg.WORLD_W, cfg.WORLD_H) // cfg.NAV_CELL + 1):
+        for ring in range(max(len(self._xs), len(self._ys))):
             for cell in _ring(x, y, ring):
                 if cell in self._free:
-                    heapq.heappush(heap, (_dist(cell, point), cell))
+                    dist = self._center(cell).distance_squared_to(point)
+                    heapq.heappush(heap, (dist, cell))
             # Células dos próximos anéis estão todas além deste limite.
-            limit = ((ring + 0.5) * cfg.NAV_CELL) ** 2
+            limit = min(
+                _reach(self._xs, x, ring + 1, point[0]),
+                _reach(self._ys, y, ring + 1, point[1]),
+            ) ** 2
             while heap and heap[0][0] <= limit:
-                center = _center(heapq.heappop(heap)[1])
+                center = self._center(heapq.heappop(heap)[1])
                 if accept(center):
                     return center
         while heap:
-            center = _center(heapq.heappop(heap)[1])
+            center = self._center(heapq.heappop(heap)[1])
             if accept(center):
                 return center
         return None
@@ -71,7 +84,7 @@ class NavGrid:
         if first is None or last is None:
             return []
         cells = self._astar(first, last)
-        points = [start] + [_center(c) for c in cells]
+        points = [start] + [self._center(c) for c in cells]
         if cells[-1] == last:
             points.append(goal)
         return self._smooth(points)
@@ -82,10 +95,23 @@ class NavGrid:
         if not self._free:
             return None
         spot = self.nearest_free(point, lambda p: self.line_clear(point, p))
-        return _cell(spot or self.nearest_free(point))
+        return self._cell(spot or self.nearest_free(point))
+
+    def _center(self, cell):
+        return Vector2(self._xs[cell[0]], self._ys[cell[1]])
+
+    def _cell(self, point):
+        return _nearest(self._xs, point[0]), _nearest(self._ys, point[1])
 
     def _astar(self, start, goal):
-        frontier = [(_octile(start, goal), start)]
+        xs, ys = self._xs, self._ys
+
+        def estimate(cell):
+            return _octile(
+                xs[cell[0]] - xs[goal[0]], ys[cell[1]] - ys[goal[1]]
+            )
+
+        frontier = [(estimate(start), start)]
         came_from = {start: None}
         cost = {start: 0.0}
         closed = set()
@@ -96,7 +122,7 @@ class NavGrid:
             if current in closed:
                 continue
             closed.add(current)
-            if _octile(current, goal) < _octile(closest, goal):
+            if estimate(current) < estimate(closest):
                 closest = current
             if current == goal:
                 break
@@ -111,12 +137,14 @@ class NavGrid:
                     (x + dx, y) in self._free and (x, y + dy) in self._free
                 ):
                     continue
-                new_cost = cost[current] + math.hypot(dx, dy)
+                new_cost = cost[current] + math.hypot(
+                    xs[nxt[0]] - xs[x], ys[nxt[1]] - ys[y]
+                )
                 if new_cost < cost.get(nxt, math.inf):
                     cost[nxt] = new_cost
                     came_from[nxt] = current
                     heapq.heappush(
-                        frontier, (new_cost + _octile(nxt, goal), nxt)
+                        frontier, (new_cost + estimate(nxt), nxt)
                     )
 
         path = []
@@ -155,18 +183,33 @@ def _inflate(rect, margin):
     return pygame.FRect(rect).inflate(margin * 2, margin * 2)
 
 
-def _center(cell):
-    return Vector2(cell[0] + 0.5, cell[1] + 0.5) * cfg.NAV_CELL
+def _grid_lines(size, edges):
+    """Linhas a cada NAV_CELL, mais uma no meio de cada vão que ficou sem."""
+    lines = [i + cfg.NAV_CELL / 2 for i in range(0, size, cfg.NAV_CELL)]
+    edges = sorted({e for e in edges if 0 < e < size})
+    extra = [
+        (a + b) / 2 for a, b in zip(edges, edges[1:])
+        if not any(a < line < b for line in lines)
+    ]
+    return sorted(lines + extra)
 
 
-def _cell(point):
-    return int(point[0] // cfg.NAV_CELL), int(point[1] // cfg.NAV_CELL)
+def _nearest(lines, value):
+    """Índice da linha mais próxima de `value`."""
+    i = bisect.bisect(lines, value)
+    near = range(max(i - 1, 0), min(i + 1, len(lines)))
+    return min(near, key=lambda k: abs(lines[k] - value))
 
 
-def _dist(cell, point):
-    return _center(cell).distance_squared_to(point)
+def _reach(lines, index, steps, value):
+    """Distância mínima de `value` às linhas a `steps` ou mais de `index`."""
+    low, high = index - steps, index + steps
+    return min(
+        value - lines[low] if low >= 0 else math.inf,
+        lines[high] - value if high < len(lines) else math.inf,
+    )
 
 
-def _octile(a, b):
-    dx, dy = abs(a[0] - b[0]), abs(a[1] - b[1])
+def _octile(dx, dy):
+    dx, dy = abs(dx), abs(dy)
     return max(dx, dy) + (math.sqrt(2) - 1) * min(dx, dy)
