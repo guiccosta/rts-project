@@ -21,6 +21,10 @@ def move(world, units, target, queue=False):
     if not units:
         return
 
+    for unit in units:
+        if unit.target:  # a nova ordem substitui o ataque, mesmo com queue
+            unit.stop()
+
     nav = world.nav
     target = Vector2(target)
     starts = {u: Vector2(u.destination if queue else u.pos) for u in units}
@@ -78,6 +82,15 @@ def move(world, units, target, queue=False):
                 path += nav.find_path(current, point)
                 current = path[-1] if path else current
             u.follow(path + nav.find_path(current, slots[u]), queue)
+
+
+def attack(world, units, enemy):
+    """Ataca `enemy`: o grupo vai até ele em blocos e ataca ao alcance."""
+    move(world, units, enemy.pos)
+    for i, unit in enumerate(units):
+        unit.engage(enemy, ordered=True)
+        # Espalha as correções de caminho, para não caírem no mesmo quadro.
+        unit.repath_in = cfg.REPATH_INTERVAL * (1 + i / len(units))
 
 
 def stop(units):

@@ -6,6 +6,7 @@ import config as cfg
 from camera import Camera
 from player_input import PlayerInput
 from renderer import Renderer
+from unit_types import MELEE, RANGED
 from world import World
 
 
@@ -17,7 +18,16 @@ def create_world():
     world = World(OBSTACLES)
     for row in range(3):
         for col in range(4):
-            world.spawn_unit((300 + col * 50, 280 + row * 50))
+            world.spawn_unit(
+                (300 + col * 50, 280 + row * 50),
+                kind=MELEE if col >= 2 else RANGED,  # na frente do grupo
+            )
+    for row in range(4):
+        for col in range(2):
+            world.spawn_unit(
+                (1000 + col * 50, 260 + row * 50), cfg.ENEMY_TEAM,
+                kind=MELEE if col == 0 else RANGED,
+            )
     return world
 
 
@@ -49,6 +59,7 @@ def main():
         while accumulator >= cfg.SIM_DT:
             world.update(cfg.SIM_DT)
             accumulator -= cfg.SIM_DT
+        player.update()
 
         renderer.draw(world, camera, player, pygame.mouse.get_pos())
 

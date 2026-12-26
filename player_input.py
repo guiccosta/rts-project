@@ -22,7 +22,13 @@ class PlayerInput:
                 self._drag_start = self.camera.to_world(event.pos)
             elif event.button == 3:
                 target = self.camera.to_world(event.pos)
-                commands.move(self.world, self.selected, target, queue=shift)
+                enemy = self.world.unit_at(target, cfg.ENEMY_TEAM)
+                if enemy:
+                    commands.attack(self.world, self.selected, enemy)
+                else:
+                    commands.move(
+                        self.world, self.selected, target, queue=shift
+                    )
 
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             if self._drag_start is not None:
@@ -30,6 +36,10 @@ class PlayerInput:
 
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_s:
             commands.stop(self.selected)
+
+    def update(self):
+        """Tira da seleção as unidades que morreram."""
+        self.selected = [u for u in self.selected if u.alive]
 
     def selection_box(self, mouse_pos):
         """Caixa de seleção atual no mundo, ou None se não há arrasto."""
@@ -48,7 +58,7 @@ class PlayerInput:
         self._drag_start = None
 
         if box:
-            picked = self.world.units_in_rect(box)
+            picked = self.world.units_in_rect(box, cfg.PLAYER_TEAM)
             if additive:
                 picked = self.selected + [
                     u for u in picked if u not in self.selected
@@ -56,7 +66,8 @@ class PlayerInput:
             self.selected = picked
             return
 
-        unit = self.world.unit_at(self.camera.to_world(mouse_pos))
+        point = self.camera.to_world(mouse_pos)
+        unit = self.world.unit_at(point, cfg.PLAYER_TEAM)
         if not additive:
             self.selected = [unit] if unit else []
         elif unit in self.selected:

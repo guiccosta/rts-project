@@ -5,7 +5,7 @@ import pygame
 import config as cfg
 
 HELP = (
-    "Esq.: selecionar (arraste = caixa)   Dir.: mover   "
+    "Esq.: selecionar (arraste = caixa)   Dir.: mover / atacar   "
     "Shift: somar seleção / enfileirar destino   S: parar   Setas: câmera"
 )
 
@@ -23,6 +23,17 @@ class Renderer:
             self._draw_path(unit, camera)
         for unit in world.units:
             self._draw_unit(unit, camera, unit in player.selected)
+        for target in {u.target for u in player.selected if u.target}:
+            pygame.draw.circle(self.screen, cfg.COLOR_TARGET,
+                               camera.to_screen(target.pos),
+                               target.radius + 4, 2)
+        for strike in world.strikes:
+            pygame.draw.line(self.screen, cfg.COLOR_STRIKES[strike.team],
+                             camera.to_screen(strike.start),
+                             camera.to_screen(strike.end), strike.width)
+        for unit in world.units:
+            if unit.hp < unit.kind.hp:
+                self._draw_health(unit, camera)
 
         box = player.selection_box(mouse_pos)
         if box:
@@ -63,12 +74,22 @@ class Renderer:
 
     def _draw_unit(self, unit, camera, selected):
         center = camera.to_screen(unit.pos)
-        pygame.draw.circle(self.screen, cfg.COLOR_UNIT, center, unit.radius)
+        color = [c * unit.kind.shade for c in cfg.COLOR_TEAMS[unit.team]]
+        pygame.draw.circle(self.screen, color, center, unit.radius)
         pygame.draw.line(self.screen, cfg.COLOR_UNIT_DIR, center,
                          center + unit.facing * unit.radius, 3)
         if selected:
             pygame.draw.circle(self.screen, cfg.COLOR_SELECTED, center,
                                unit.radius + 4, 2)
+
+    def _draw_health(self, unit, camera):
+        ratio = unit.hp / unit.kind.hp
+        bar = pygame.Rect(0, 0, unit.radius * 2, 5)
+        bar.midbottom = camera.to_screen(unit.pos) - (0, unit.radius + 5)
+        color = cfg.COLOR_HP if ratio > 0.35 else cfg.COLOR_HP_LOW
+        pygame.draw.rect(self.screen, cfg.COLOR_HP_BACK, bar)
+        bar.width = max(1, round(bar.width * ratio))
+        pygame.draw.rect(self.screen, color, bar)
 
     def _text(self, text, pos):
         self.screen.blit(self.font.render(text, True, cfg.COLOR_TEXT), pos)

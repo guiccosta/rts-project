@@ -2,8 +2,8 @@
 Real time strategy live coding with Claude
 
 A 2D real-time strategy game base written in Python with pygame-ce.
-It currently covers unit selection, movement commands, obstacles and
-pathfinding.
+It currently covers unit selection, movement commands, obstacles,
+pathfinding and basic combat.
 
 ## Getting started
 
@@ -24,6 +24,7 @@ first, as it conflicts with `pygame-ce`.
 | Add to selection | Shift + left click or drag |
 | Remove a unit from selection | Shift + left click on it |
 | Move in formation | Right click |
+| Attack an enemy | Right click on it |
 | Queue a destination | Shift + right click |
 | Stop | S |
 | Move the camera | Arrow keys |
@@ -36,7 +37,9 @@ first, as it conflicts with `pygame-ce`.
 | `config.py` | Game settings (speeds, sizes, colors) |
 | `world.py` | Game state, simulation and unit collision |
 | `unit.py` | Unit state and movement |
-| `commands.py` | Group orders (move, stop) |
+| `unit_types.py` | Unit types and their attributes |
+| `combat.py` | Targeting, chasing, attacks and deaths |
+| `commands.py` | Group orders (move, attack, stop) |
 | `pathfinding.py` | Navigation grid and A* pathfinding |
 | `player_input.py` | Mouse and keyboard handling |
 | `camera.py` | World/screen coordinate conversion |
@@ -64,8 +67,21 @@ first, as it conflicts with `pygame-ce`.
 - Formation slots relocated when they fall on or behind an obstacle
 - Idle units give way to moving ones, then return to their slot
 
+### Basic combat
+- Two teams, unit health and health bars
+- Two unit types, defined in `unit_types.py`: ranged and melee
+  (melee units use a darker shade of the team color)
+- Attack command: the group moves in blocks and attacks once in range
+- Units without orders engage nearby enemies, help neighboring allies and
+  return to their position afterwards
+- Fighting units hold their ground when pushed by others
+- Obstacles block shots
+
 ## Known limitations
 
+- Enemies only defend: they never start an attack on their own.
+- There is no victory or defeat screen.
+- Attacks cannot be queued with Shift.
 - Obstacles are static: the navigation grid is built once at startup.
 - A block follows one route, so large blocks may queue in narrow passages.
 - Collision checks compare every pair of units, which suits up to a few

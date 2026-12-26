@@ -5,14 +5,25 @@ from collections import deque
 from pygame import Vector2
 
 import config as cfg
+from unit_types import RANGED
 
 
 class Unit:
-    def __init__(self, pos):
+    def __init__(self, pos, team=cfg.PLAYER_TEAM, kind=RANGED):
+        self.kind = kind
         self.pos = Vector2(pos)
         self.facing = Vector2(1, 0)
         self.radius = cfg.UNIT_RADIUS
-        self.speed = cfg.UNIT_SPEED
+        self.speed = kind.speed
+        self.team = team
+        self.hp = kind.hp
+        self.target = None  # unidade inimiga sob ataque
+        self.target_ordered = False  # o alvo foi escolhido pelo jogador?
+        self.leash = 0.0  # sem ordem, até onde se afasta da vaga
+        self.striking = False  # com o alvo ao alcance, neste passo?
+        self.cooldown = 0.0
+        self.scan_in = 0.0
+        self.repath_in = 0.0
         # Cada trecho é a lista de pontos até um destino dado pelo jogador.
         self.legs = deque()
         self._replans = 0
@@ -20,11 +31,21 @@ class Unit:
         self._home = None
         self._away_for = 0.0
         self._returns = 0
+        self.returning = False  # voltando à vaga por conta própria?
         self._reset_progress()
+
+    @property
+    def alive(self):
+        return self.hp > 0
 
     @property
     def moving(self):
         return bool(self.legs)
+
+    @property
+    def firmness(self):
+        """Quem tem mais firmeza cede menos espaço em um empurrão."""
+        return 2 if self.striking else int(self.moving)
 
     @property
     def destination(self):
@@ -45,16 +66,49 @@ class Unit:
             self.legs.append(deque(path))
 
     def stop(self):
-        self.legs.clear()
+        self.halt()
+        self.target = None
         self._home = None
         self._returns = 0
+
+    def engage(self, target, ordered):
+        """Passa a atacar `target`; o combate cuida da perseguição."""
+        self.target = target
+        self.target_ordered = ordered
+        if not ordered:
+            # Sem ordem, a unidade volta ao lugar depois da luta.
+            if self._home is None:
+                self._home = Vector2(self.pos)
+            self.leash = self._home.distance_to(target.pos) + cfg.CHASE_SLACK
+        self.repath_in = 0.0
+        self._returns = 0
+
+    @property
+    def too_far(self):
+        """Perseguiu por conta própria além do limite?"""
+        return (
+            self.target is not None and not self.target_ordered
+            and self.pos.distance_to(self._home) > self.leash
+        )
+
+    # --- movimento, sem mudar a ordem -------------------------------------
+    def halt(self):
+        """Para de andar, mas mantém o alvo e a vaga."""
+        self.legs.clear()
+        self.returning = False
         self._replans = 0
         self._reset_progress()
+
+    def face(self, point):
+        offset = point - self.pos
+        if offset.length() > 0:
+            self.facing = offset.normalize()
 
     # --- simulação --------------------------------------------------------
     def update(self, dt, nav):
         if not self.legs:
-            self._return_home(dt, nav)
+            if self.target is None:
+                self._return_home(dt, nav)
             return
 
         leg = self.legs[0]
@@ -69,7 +123,7 @@ class Unit:
             return
         if distance <= step:
             self.pos = Vector2(leg[0])
-            self._home = Vector2(leg[0])
+            self._set_home(leg[0])
             self._next_leg()
             return
 
@@ -90,12 +144,17 @@ class Unit:
         occupied = len(leg) == 1 and nav.line_clear(self.pos, leg[0])
         if occupied or self._replans >= cfg.MAX_REPLANS:
             # Tenta de novo depois, quando o caminho pode ter sido liberado.
-            self._home = Vector2(leg[-1])
+            self._set_home(leg[-1])
             self._next_leg()
             return
         self._replans += 1
         self.legs[0] = deque(nav.find_path(self.pos, leg[-1]))
         self._reset_progress()
+
+    def _set_home(self, point):
+        # Os pontos de uma perseguição não são vagas.
+        if self.target is None:
+            self._home = Vector2(point)
 
     def _return_home(self, dt, nav):
         """Volta à vaga depois de abrir passagem para outra unidade."""
@@ -108,10 +167,12 @@ class Unit:
         if self._away_for >= cfg.RETURN_DELAY:
             self._away_for = 0.0
             self._returns += 1
+            self.returning = True
             self.legs.append(deque(nav.find_path(self.pos, self._home)))
 
     def _next_leg(self):
         self.legs.popleft()
+        self.returning = False
         self._replans = 0
         self._reset_progress()
 
