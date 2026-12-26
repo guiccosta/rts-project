@@ -1,16 +1,18 @@
-"""Tela inicial: escolha da facção."""
+"""Escolha da facção."""
 
 import pygame
 from pygame import Rect, Vector2
 
+import city
 import config as cfg
 import pixel_font as font
 import scenery
 import sprites
-import city
+import ui
 from factions import FACTIONS
 from terrain import Terrain
 
+BACK = "back"
 CARD_W, CARD_H, GAP = 150, 232, 6
 _LEFT = (cfg.VIEW_W - 4 * CARD_W - 3 * GAP) // 2
 CARDS = tuple(
@@ -26,8 +28,10 @@ class Menu:
         self._backdrop.fill((70, 62, 96), special_flags=pygame.BLEND_RGB_MULT)
 
     def handle_event(self, event):
-        """A facção escolhida, ou None."""
+        """A facção escolhida, BACK para voltar, ou None."""
         if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                return BACK
             index = event.key - pygame.K_1
             if 0 <= index < len(FACTIONS):
                 return FACTIONS[index]
@@ -48,7 +52,7 @@ class Menu:
         for i, (card, faction) in enumerate(zip(CARDS, FACTIONS)):
             self._draw_card(canvas, card, faction, i + 1,
                             card.collidepoint(mouse), time)
-        font.draw(canvas, "CLIQUE EM UMA CARTA OU USE AS TECLAS 1 A 4",
+        font.draw(canvas, "CLIQUE EM UMA CARTA OU USE AS TECLAS 1 A 4   ESC: VOLTAR",
                   (cfg.VIEW_W // 2, 328), cfg.COLOR_DIM, "center")
 
     def _draw_card(self, canvas, card, faction, number, hovered, time):
@@ -75,22 +79,11 @@ class Menu:
             font.draw(canvas, f"$ {kind.cost}  VIDA {kind.hp}",
                       (middle, y + 11), cfg.COLOR_DIM, "center")
             y += 26
-        for line in _wrap(faction.style, card.w - 12):
+        for line in ui.wrap(faction.style, card.w - 12):
             font.draw(canvas, line, (middle, y), color, "center")
             y += 11
         relic = sprites.relic(faction.relic)
         canvas.blit(relic, relic.get_rect(center=(middle, card.top + 194)))
-        for i, line in enumerate(_wrap(faction.relic_name, card.w - 12)):
+        for i, line in enumerate(ui.wrap(faction.relic_name, card.w - 12)):
             font.draw(canvas, line, (middle, card.top + 207 + i * 11),
                       cfg.COLOR_MONEY, "center")
-
-
-def _wrap(text, room):
-    lines = [""]
-    for word in text.split():
-        longer = f"{lines[-1]} {word}".strip()
-        if font.width(longer) <= room:
-            lines[-1] = longer
-        else:
-            lines.append(word)
-    return lines

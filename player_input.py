@@ -53,6 +53,9 @@ class PlayerInput:
             and relic.pos.distance_to(point) <= cfg.PICKUP_RANGE
         )
 
+    def cancel_drag(self):
+        self._drag_start = None
+
     def update(self):
         """Tira da seleção as unidades que morreram."""
         self.selected = [u for u in self.selected if u.alive]

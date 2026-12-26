@@ -37,6 +37,10 @@ python main.py
 If the original `pygame` package is installed, run `pip uninstall pygame`
 first, as it conflicts with `pygame-ce`.
 
+The title screen offers Play, the lore, the tutorial and Quit. The first time
+you choose Play, the tutorial runs before the faction selection; you can skip
+it.
+
 ## Controls
 
 | Action | Input |
@@ -52,13 +56,14 @@ first, as it conflicts with `pygame-ce`.
 | Queue a destination | Shift + right click |
 | Stop | S |
 | Move the camera | Arrow keys, or click the minimap |
-| Back to the menu | Esc |
+| Pause (resume, tutorial or main menu) | Esc |
+| Next / previous page in the lore and tutorial | Click, Space or arrow keys |
 
 ## Project structure
 
 | File | Responsibility |
 |---|---|
-| `main.py` | Entry point and game loop |
+| `main.py` | Entry point, game loop and switching between screens |
 | `config.py` | Game settings (speeds, sizes, colors) |
 | `factions.py` | The four factions and their units |
 | `city.py` | Map layout: buildings, cars, rooftops and bases |
@@ -78,7 +83,14 @@ first, as it conflicts with `pygame-ce`.
 | `scenery.py` | Pixel art city |
 | `effects.py` | Shots, hits and falls |
 | `hud.py` | Score, recruiting, minimap and messages |
+| `title.py` | Title screen and pause menu |
 | `menu.py` | Faction selection |
+| `slides.py` | Animated pages with typed text |
+| `lore.py` | Lore scenes and texts |
+| `tutorial.py` | Tutorial scenes and texts |
+| `stage.py` | City backdrop and actors for those scenes |
+| `ui.py` | Panels, buttons and text wrapping |
+| `progress.py` | Remembers whether the tutorial has been seen |
 | `pixel_font.py` | Pixel font with Portuguese accents |
 
 ## What has been done
@@ -131,6 +143,13 @@ first, as it conflicts with `pygame-ce`.
 - Characters, relics, city and font drawn entirely by code, with no image files
 - Walking and attack animations in four directions
 - Shots, hits, falls, minimap and on-screen messages
+
+### Title screen, lore and tutorial
+- Animated title screen, usable with the mouse or the keyboard
+- Animated lore in 13 pages: the city, its peoples, the auction, each faction
+  and each relic
+- Animated tutorial in 8 pages, shown automatically before the first game
+- Pause menu with a way back to the main menu
 
 ## Known limitations
 

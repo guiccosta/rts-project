@@ -124,7 +124,7 @@ def _plaza(ground, lights, home, faction):
     ground.fill((30, 26, 46), (x - 8, y - 1, 16, 8))
     ground.fill(_shade(faction.color, 0.8), (x - 7, y - 2, 14, 4))
     ground.fill((206, 206, 220), (x - 7, y + 2, 14, 3))
-    _glow(lights, (x, y), 58, faction.color, 0.2)
+    glow(lights, (x, y), 58, faction.color, 0.2)
 
 
 def _roofs(ground, terrain, rng):
@@ -238,11 +238,11 @@ def _building(ground, lights, rect, sign, wall, neon, rng, second=None):
             ground.fill((96, 100, 122), (x, y, 16, 1))
     ground.fill((255, 214, 130), (door, base + 3, 12, 14))
     ground.fill((120, 84, 62), (door + 5, base + 3, 2, 14))
-    _glow(lights, (front.centerx, front.bottom + 6), 26, (255, 190, 110), 0.3)
+    glow(lights, (front.centerx, front.bottom + 6), 26, (255, 190, 110), 0.3)
 
-    _sign(ground, lights, sign, front.centerx, base - 4, neon, front.w)
+    neon_sign(ground, lights, sign, front.centerx, base - 4, neon, front.w)
     if second:
-        _sign(ground, lights, second, front.centerx + 14, roof.top + 10,
+        neon_sign(ground, lights, second, front.centerx + 14, roof.top + 10,
               neon, front.w)
 
 
@@ -265,14 +265,15 @@ def _roof_props(ground, area, rng):
                            (ax + 6, area.bottom - 6), 3)
 
 
-def _sign(ground, lights, text, x, y, color, room):
+def neon_sign(ground, lights, text, x, y, color, room):
+    """Letreiro; o clarão vai para `lights`, somado ao desenho no fim."""
     width = min(font.width(text) + 8, room)
     box = pygame.Rect(x - width // 2, y - 6, width, 13)
     ground.fill((22, 18, 36), box)
     pygame.draw.rect(ground, color, box, 1)
     font.draw(ground, text, (x, y - 3), _shade(color, 1.15), "center", None)
-    _glow(lights, (x, y), width // 2 + 22, color, 0.24)
-    _glow(lights, (x, y + 34), width // 2 + 10, color, 0.18)
+    glow(lights, (x, y), width // 2 + 22, color, 0.24)
+    glow(lights, (x, y + 34), width // 2 + 10, color, 0.18)
 
 
 def _car(ground, lights, rect, rng):
@@ -290,10 +291,10 @@ def _car(ground, lights, rect, rng):
         ground.fill((150, 152, 168), (x - 1, rect.bottom - 5, 2, 2))
     ground.fill((255, 240, 170), (rect.right - 2, body.top + 2, 2, 3))
     ground.fill((240, 70, 70), (rect.left, body.top + 2, 2, 3))
-    _glow(lights, (rect.right + 8, body.top + 5), 16, (255, 230, 150), 0.3)
+    glow(lights, (rect.right + 8, body.top + 5), 16, (255, 230, 150), 0.3)
 
 
-def _glow(lights, center, radius, color, strength):
+def glow(lights, center, radius, color, strength):
     """Luz em degraus, para combinar com os pixels."""
     size = radius * 2
     halo = pygame.Surface((size, size))

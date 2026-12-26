@@ -6,12 +6,13 @@ from pygame import Rect, Vector2
 import config as cfg
 import pixel_font as font
 import sprites
+import ui
 
 MAP = Rect(cfg.VIEW_W - 126, cfg.VIEW_H - 86, 120, 80)
 BUTTONS = tuple(Rect(6 + i * 142, cfg.VIEW_H - 40, 138, 34) for i in (0, 1))
 KEYS = (pygame.K_q, pygame.K_w)
 HELP = "ESQ: SELECIONAR   DIR: MOVER/ATACAR/ROUBAR   SHIFT: SOMAR   " \
-       "S: PARAR   SETAS: CÂMERA   ESC: MENU"
+       "S: PARAR   SETAS: CÂMERA   ESC: PAUSA"
 NOTICE_TIME = 3.5
 
 
@@ -51,6 +52,9 @@ class Hud:
             return True
         return False
 
+    def cancel_drag(self):
+        self._dragging_map = False
+
     def _look_at(self, mouse):
         point = Vector2(mouse) / cfg.PIXEL - MAP.topleft
         self.camera.center_on((point.x * cfg.WORLD_W / MAP.w,
@@ -86,7 +90,7 @@ class Hud:
         mouse = Vector2(mouse_pos) // cfg.PIXEL
         side = match.sides[cfg.PLAYER_TEAM]
         self._draw_score(canvas)
-        _panel(canvas, Rect(6, 6, 74, 28))
+        ui.panel(canvas, Rect(6, 6, 74, 28))
         font.draw(canvas, f"$ {int(side.money)}", (12, 10), cfg.COLOR_MONEY)
         count = len(match.units(cfg.PLAYER_TEAM))
         font.draw(canvas, f"{count}/{cfg.MAX_UNITS} UN.", (12, 22),
@@ -110,7 +114,7 @@ class Hud:
         left, right = self.match.sides
         box = Rect(0, 6, 270, 20)
         box.centerx = cfg.VIEW_W // 2
-        _panel(canvas, box)
+        ui.panel(canvas, box)
         middle = box.centerx
         font.draw(canvas, f"RODADA {self.match.round}", (middle, 13),
                   cfg.COLOR_DIM, "center")
@@ -128,7 +132,7 @@ class Hud:
     def _draw_button(self, canvas, box, kind, key, side, hovered):
         ready = self.match.can_recruit(cfg.PLAYER_TEAM, kind)
         edge = side.faction.color if ready else (90, 86, 110)
-        _panel(canvas, box, edge, (52, 46, 74) if hovered and ready else None)
+        ui.panel(canvas, box, edge, (52, 46, 74) if hovered and ready else None)
         portrait = sprites.unit(kind.look, "down")
         canvas.blit(portrait, (box.left - 2, box.top - 6), (0, 0, 40, 39))
         bright = cfg.COLOR_TEXT if ready else cfg.COLOR_DIM
@@ -206,21 +210,14 @@ class Hud:
                 (f"{faction.name} DOMINA O QUARTEIRÃO - {score}",
                  faction.color),
                 (faction.motto, cfg.COLOR_TEXT),
-                ("ENTER: JOGAR DE NOVO   ESC: MENU", cfg.COLOR_DIM),
+                ("ENTER: JOGAR DE NOVO   ESC: MENU PRINCIPAL", cfg.COLOR_DIM),
             ])
-
-
-def _panel(canvas, box, edge=(90, 86, 110), fill=None):
-    canvas.fill(fill or cfg.COLOR_PANEL, box)
-    pygame.draw.rect(canvas, edge, box, 1)
 
 
 def _banner(canvas, top, lines):
     """Faixa central com uma ou mais linhas de texto."""
     height = len(lines) * 15 + 9
-    shade = pygame.Surface((cfg.VIEW_W, height), pygame.SRCALPHA)
-    shade.fill((*cfg.COLOR_PANEL, 215))
-    canvas.blit(shade, (0, top))
+    ui.shade(canvas, Rect(0, top, cfg.VIEW_W, height))
     for i, (text, color) in enumerate(lines):
         font.draw(canvas, text, (cfg.VIEW_W // 2, top + 9 + i * 15), color,
                   "center")
