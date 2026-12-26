@@ -5,19 +5,18 @@ from collections import deque
 from pygame import Vector2
 
 import config as cfg
-from unit_types import RANGED
 
 
 class Unit:
-    def __init__(self, pos, team=cfg.PLAYER_TEAM, kind=RANGED):
+    def __init__(self, pos, team, kind):
         self.kind = kind
         self.pos = Vector2(pos)
         self.facing = Vector2(1, 0)
         self.radius = cfg.UNIT_RADIUS
-        self.speed = kind.speed
         self.level = 0  # altura do relevo; o mundo mantém atualizada
         self.team = team
         self.hp = kind.hp
+        self.carrying = None  # relíquia roubada, se estiver com uma
         self.target = None  # unidade inimiga sob ataque
         self.target_ordered = False  # o alvo foi escolhido pelo jogador?
         self.leash = 0.0  # sem ordem, até onde se afasta da vaga
@@ -38,6 +37,11 @@ class Unit:
     @property
     def alive(self):
         return self.hp > 0
+
+    @property
+    def speed(self):
+        slow = cfg.CARRY_SPEED if self.carrying else 1
+        return self.kind.speed * slow
 
     @property
     def moving(self):

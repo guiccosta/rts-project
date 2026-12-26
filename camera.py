@@ -17,6 +17,13 @@ class Camera:
         )
         if direction.length() > 0:
             self.pos += direction.normalize() * cfg.CAMERA_SPEED * dt
+        self._clamp()
+
+    def center_on(self, point):
+        self.pos = Vector2(point) - (cfg.SCREEN_W / 2, cfg.SCREEN_H / 2)
+        self._clamp()
+
+    def _clamp(self):
         self.pos.x = min(max(self.pos.x, 0), max(0, cfg.WORLD_W - cfg.SCREEN_W))
         self.pos.y = min(max(self.pos.y, 0), max(0, cfg.WORLD_H - cfg.SCREEN_H))
 

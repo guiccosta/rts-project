@@ -86,11 +86,21 @@ def move(world, units, target, queue=False):
 
 def attack(world, units, enemy):
     """Ataca `enemy`: o grupo vai até ele em blocos e ataca ao alcance."""
+    units = [u for u in units if not u.carrying]
     move(world, units, enemy.pos)
     for i, unit in enumerate(units):
         unit.engage(enemy, ordered=True)
         # Espalha as correções de caminho, para não caírem no mesmo quadro.
         unit.repath_in = cfg.REPATH_INTERVAL * (1 + i / len(units))
+
+
+def fetch(world, units, relic):
+    """Vai até a relíquia; a unidade mais próxima vai exatamente até ela."""
+    if not units:
+        return
+    move(world, units, relic.pos)
+    runner = min(units, key=lambda u: u.pos.distance_to(relic.pos))
+    runner.follow(world.nav.find_path(runner.pos, relic.pos))
 
 
 def stop(units):

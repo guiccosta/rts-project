@@ -8,17 +8,17 @@ import config as cfg
 
 
 class Strike:
-    """Traço de um ataque. É só visual: o dano já foi aplicado."""
+    """Registro de um ataque, para o desenho. O dano já foi aplicado."""
 
     def __init__(self, attacker, target, hit):
+        self.kind = attacker.kind
+        self.target = target
+        self.hit = hit
         self.start = Vector2(attacker.pos)
         self.end = Vector2(target.pos)
-        self.team = attacker.team
-        self.width = attacker.kind.stroke
         if not hit:  # o tiro perdido passa ao lado do alvo
             aim = self.end - self.start
             self.end = self.start + aim.rotate(12) * 1.1
-            self.width = 1
         self.time_left = cfg.STRIKE_DURATION
 
 
@@ -30,10 +30,13 @@ def update(world, dt):
     hits = []
     for unit in world.units:
         unit.cooldown = max(0.0, unit.cooldown - dt)
+        unit.striking = False
+        if unit.carrying:  # mãos ocupadas
+            unit.target = None
+            continue
         _check_target(unit)
         if unit.target is None:
             _look_for_enemy(world, unit, dt)
-        unit.striking = False
         if unit.target is None:
             continue
         if not unit.target_ordered:
@@ -53,7 +56,7 @@ def update(world, dt):
     for attacker, target in hits:
         hit = world.random.random() < hit_chance(attacker, target)
         if hit:
-            target.hp -= attacker.kind.damage
+            target.hp -= damage(attacker, target)
         world.strikes.append(Strike(attacker, target, hit))
     if hits:
         world.units = [u for u in world.units if u.alive]
@@ -71,6 +74,11 @@ def hit_chance(attacker, target):
     """Alvos mais altos são mais difíceis de acertar à distância."""
     climb = max(0, target.level - attacker.level)
     return max(0.0, 1 - attacker.kind.uphill_miss * climb)
+
+
+def damage(attacker, target):
+    armor = 0 if attacker.kind.melee else target.kind.ranged_armor
+    return attacker.kind.damage * (1 - armor)
 
 
 def _check_target(unit):

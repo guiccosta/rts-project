@@ -8,9 +8,16 @@ import config as cfg
 
 
 class PlayerInput:
-    def __init__(self, world, camera):
-        self.world = world
+    def __init__(self, match, camera):
+        self.match = match
         self.camera = camera
+        self.clear()
+
+    @property
+    def world(self):
+        return self.match.world  # muda a cada rodada
+
+    def clear(self):
         self.selected = []
         self._drag_start = None  # em coordenadas do mundo
 
@@ -23,8 +30,11 @@ class PlayerInput:
             elif event.button == 3:
                 target = self.camera.to_world(event.pos)
                 enemy = self.world.unit_at(target, cfg.ENEMY_TEAM)
+                loot = self.match.relics[cfg.ENEMY_TEAM]
                 if enemy:
                     commands.attack(self.world, self.selected, enemy)
+                elif self._is_loot(loot, target) and not shift:
+                    commands.fetch(self.world, self.selected, loot)
                 else:
                     commands.move(
                         self.world, self.selected, target, queue=shift
@@ -36,6 +46,12 @@ class PlayerInput:
 
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_s:
             commands.stop(self.selected)
+
+    def _is_loot(self, relic, point):
+        return (
+            relic.carrier is None
+            and relic.pos.distance_to(point) <= cfg.PICKUP_RANGE
+        )
 
     def update(self):
         """Tira da seleção as unidades que morreram."""

@@ -3,7 +3,7 @@
 # Janela
 SCREEN_W, SCREEN_H = 1280, 720
 FPS = 60
-TITLE = "RTS base"
+TITLE = "RTS das relíquias"
 
 # Simulação: passo fixo, independente do FPS da tela
 SIM_DT = 1 / 60
@@ -11,7 +11,6 @@ MAX_FRAME_TIME = 0.1  # evita "saltos" se a janela travar
 
 # Mundo (em pixels)
 WORLD_W, WORLD_H = 2400, 1600
-GRID_SIZE = 80
 
 # Câmera
 CAMERA_SPEED = 700  # px/s
@@ -36,7 +35,20 @@ CHASE_SLACK = 80            # sem ordem, quanto persegue além de onde viu o alv
 GIVE_UP_TIME = 3.0          # segundos sem reagir depois de desistir
 SCAN_INTERVAL = 0.25        # segundos entre buscas por inimigos
 REPATH_INTERVAL = 0.5       # segundos entre correções da perseguição
-STRIKE_DURATION = 0.1         # segundos que o ataque aparece na tela
+STRIKE_DURATION = 0.1       # segundos que o ataque fica disponível ao desenho
+
+# Partida
+ROUNDS_TO_WIN = 2           # melhor de três
+START_MONEY = 120
+INCOME = 9                  # por segundo
+MAX_UNITS = 24              # por equipe, contando a fila de recrutamento
+QUEUE_SIZE = 5
+START_UNITS = 3             # de cada tipo, no começo da rodada
+CARRY_SPEED = 0.68          # velocidade de quem carrega a relíquia
+PICKUP_RANGE = 34           # px até a relíquia para pegar ou devolver
+HOME_RADIUS = 60            # px até a base para entregar a relíquia
+INTRO_TIME = 3.0            # segundos de apresentação antes da rodada
+ROUND_PAUSE = 4.0           # segundos entre o roubo e a próxima rodada
 
 # Busca de caminho
 BLOCK_GAP = 120  # unidades mais próximas que isso formam um bloco
@@ -46,21 +58,19 @@ NAV_CELL = 40  # tamanho da célula; WORLD_W e WORLD_H devem ser múltiplos
 DRAG_THRESHOLD = 6    # px até um clique virar caixa de seleção
 CLICK_TOLERANCE = 4   # px extras para facilitar o clique na unidade
 
+# Visual
+PIXEL = 2  # cada pixel do desenho vale 2 x 2 na tela
+VIEW_W, VIEW_H = SCREEN_W // PIXEL, SCREEN_H // PIXEL
+
 # Cores
-# Do chão ao nível 3: quanto mais alto, mais escuro.
-COLOR_LEVELS = ((104, 128, 98), (80, 101, 75), (57, 75, 54), (36, 49, 35))
-COLOR_CLIFF = (18, 22, 16)
-COLOR_GRID = (96, 119, 90)
-COLOR_BORDER = (110, 130, 105)
-COLOR_OBSTACLE = (112, 104, 92)
-COLOR_OBSTACLE_EDGE = (150, 140, 122)
-COLOR_TEAMS = ((72, 140, 220), (214, 84, 72))  # jogador, inimigo
-COLOR_UNIT_DIR = (225, 238, 250)
-COLOR_SELECTED = (120, 240, 130)
-COLOR_PATH = (95, 160, 100)
-COLOR_TARGET = (250, 110, 90)
-COLOR_STRIKES = ((170, 215, 255), (255, 190, 150))
-COLOR_HP = (120, 220, 110)
-COLOR_HP_LOW = (235, 90, 70)
-COLOR_HP_BACK = (20, 24, 20)
-COLOR_TEXT = (225, 230, 220)
+# Do asfalto ao nível 3: quanto mais alto, mais escuro.
+COLOR_LEVELS = ((92, 94, 116), (92, 76, 98), (70, 58, 84), (50, 42, 66))
+COLOR_SELECTED = (150, 255, 150)
+COLOR_TARGET = (255, 90, 84)
+COLOR_HP = (120, 230, 110)
+COLOR_HP_LOW = (245, 90, 70)
+COLOR_HP_BACK = (24, 18, 34)
+COLOR_TEXT = (236, 236, 244)
+COLOR_DIM = (160, 158, 184)
+COLOR_MONEY = (255, 220, 96)
+COLOR_PANEL = (28, 24, 44)

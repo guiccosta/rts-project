@@ -9,19 +9,18 @@ import config as cfg
 from pathfinding import NavGrid
 from terrain import Terrain
 from unit import Unit
-from unit_types import RANGED
 
 
 class World:
-    def __init__(self, obstacles=(), terrain=()):
+    def __init__(self, obstacles=(), terrain=(), rng=None):
         self.units = []
         self.strikes = []
         self.obstacles = [Rect(o) for o in obstacles]
         self.terrain = Terrain(terrain)
-        self.random = random.Random()
+        self.random = rng or random.Random()
         self.nav = NavGrid(self.obstacles, self.terrain)
 
-    def spawn_unit(self, pos, team=cfg.PLAYER_TEAM, kind=RANGED):
+    def spawn_unit(self, pos, team, kind):
         unit = Unit(pos, team, kind)
         unit.level = self.terrain.level_at(unit.pos)
         self.units.append(unit)
