@@ -22,7 +22,7 @@ class PlayerInput:
                 self._drag_start = self.camera.to_world(event.pos)
             elif event.button == 3:
                 target = self.camera.to_world(event.pos)
-                commands.move(self.selected, target, queue=shift)
+                commands.move(self.world, self.selected, target, queue=shift)
 
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             if self._drag_start is not None:

@@ -2,7 +2,8 @@
 Real time strategy live coding with Claude
 
 A 2D real-time strategy game base written in Python with pygame-ce.
-It currently covers unit selection and basic movement commands.
+It currently covers unit selection, movement commands, obstacles and
+pathfinding.
 
 ## Getting started
 
@@ -36,6 +37,7 @@ first, as it conflicts with `pygame-ce`.
 | `world.py` | Game state, simulation and unit collision |
 | `unit.py` | Unit state and movement |
 | `commands.py` | Group orders (move, stop) |
+| `pathfinding.py` | Navigation grid and A* pathfinding |
 | `player_input.py` | Mouse and keyboard handling |
 | `camera.py` | World/screen coordinate conversion |
 | `renderer.py` | Drawing |
@@ -44,14 +46,25 @@ first, as it conflicts with `pygame-ce`.
 
 ### Basic movement
 - Single, box and additive unit selection
-- Group movement in formation, facing the destination
+- Group movement in formation
 - Destination queue and stop command
 - Collision avoidance between units
 - Scrollable map with a camera
 - Fixed-timestep simulation, independent of the frame rate
 
+### Obstacles and pathfinding
+- Rectangular obstacles, defined in `main.py`
+- Unit collision with obstacles, sliding along walls
+- A* pathfinding on a grid, smoothed into straight segments
+- Block routing: nearby units share a single route and follow it in parallel
+  lanes, which keeps the group together and orders fast to compute
+- Formation faces the direction of arrival
+- Formation slots relocated when they fall on or behind an obstacle
+- Idle units give way to moving ones, then return to their slot
+
 ## Known limitations
 
-- There are no obstacles or pathfinding: units move in straight lines.
+- Obstacles are static: the navigation grid is built once at startup.
+- A block follows one route, so large blocks may queue in narrow passages.
 - Collision checks compare every pair of units, which suits up to a few
   hundred units.

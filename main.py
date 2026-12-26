@@ -9,8 +9,12 @@ from renderer import Renderer
 from world import World
 
 
+# Obstáculos do mapa: (x, y, largura, altura)
+OBSTACLES = [(640, 160, 80, 400)]
+
+
 def create_world():
-    world = World()
+    world = World(OBSTACLES)
     for row in range(3):
         for col in range(4):
             world.spawn_unit((300 + col * 50, 280 + row * 50))

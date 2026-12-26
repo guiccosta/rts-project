@@ -18,6 +18,7 @@ class Renderer:
     def draw(self, world, camera, player, mouse_pos):
         self.screen.fill(cfg.COLOR_BG)
         self._draw_ground(camera)
+        self._draw_obstacles(world, camera)
         for unit in player.selected:
             self._draw_path(unit, camera)
         for unit in world.units:
@@ -45,10 +46,17 @@ class Renderer:
                              (cfg.WORLD_W, cfg.WORLD_H))
         pygame.draw.rect(self.screen, cfg.COLOR_BORDER, border, 3)
 
+    def _draw_obstacles(self, world, camera):
+        for obstacle in world.obstacles:
+            rect = pygame.Rect(camera.to_screen(obstacle.topleft),
+                               obstacle.size)
+            pygame.draw.rect(self.screen, cfg.COLOR_OBSTACLE, rect)
+            pygame.draw.rect(self.screen, cfg.COLOR_OBSTACLE_EDGE, rect, 2)
+
     def _draw_path(self, unit, camera):
-        if not unit.waypoints:
+        if not unit.moving:
             return
-        points = [camera.to_screen(p) for p in (unit.pos, *unit.waypoints)]
+        points = [camera.to_screen(p) for p in (unit.pos, *unit.route)]
         pygame.draw.lines(self.screen, cfg.COLOR_PATH, False, points)
         for point in points[1:]:
             pygame.draw.circle(self.screen, cfg.COLOR_PATH, point, 4)
